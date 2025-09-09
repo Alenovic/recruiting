@@ -1,0 +1,427 @@
+{
+  "name": "Recruiting Workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Test",
+        "formDescription": "Kandidatensuche",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Welche Art von Kandidaten suchen Sie?",
+              "placeholder": "Softwareentwickler Berlin",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Jobbeschreibung",
+              "placeholder": "Google Docs ID",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        -272,
+        -48
+      ],
+      "id": "b93a8543-5f4b-40e7-a355-cc6580175fcf",
+      "name": "On form submission",
+      "webhookId": "1edcb570-7750-45b9-944e-a5a0bf3bb365"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4.1-mini-2025-04-14",
+          "mode": "list",
+          "cachedResultName": "gpt-4.1-mini-2025-04-14"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        752,
+        176
+      ],
+      "id": "3d40ae07-f4c3-46a5-b51c-4b1f7300af0c",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "STODRm71HyYOPLCv",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n    \"action\": \"get-profiles\",\n    \"isName\": false,\n    \"isUrl\": false,\n    \"keywords\": [\n        \"{{ $('INFO MANAGER').item.json.output.Anfrage }}\"\n    ],\n    \"limit\": {{ $('INFO MANAGER').item.json.output.Limit }},\n    \"location\": [\n        \"{{ $('INFO MANAGER').item.json.output.Land }}\"\n    ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        528,
+        -48
+      ],
+      "id": "2c4f8cfe-279a-4033-9e65-e0e7ef589032",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4.1-2025-04-14",
+          "mode": "list",
+          "cachedResultName": "gpt-4.1-2025-04-14"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -32,
+        160
+      ],
+      "id": "0280c558-aa17-4f3c-9093-43ded7c1ebcf",
+      "name": "OpenAI Chat Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "STODRm71HyYOPLCv",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"Anfrage\": \"string\",\n  \"Land\": \"string\",\n  \"Limit\": 123\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        144,
+        160
+      ],
+      "id": "2776f0e9-9cb7-4620-9413-2eedc1ee3f56",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"Staerken\": \"string\",\n  \"Schwächen\": \"string\",\n  \"Chancen\": \"string\",\n  \"Risiken\": \"string\",\n  \"Zusammenfassung\": \"string\",\n  \"Gesamtpunktzahl\": 5,\n  \"Name\": \"string\"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        960,
+        160
+      ],
+      "id": "33b0168f-c0d5-47d2-a092-41ad7dfd396f",
+      "name": "Structured Output Parser1",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json['Welche Art von Kandidaten suchen Sie?'] }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "##ROLLE\n\nSie sind ein hilfsbereiter Assistent und Ihre Aufgabe besteht darin, eine spezifische Suchanfrage zu formulieren, um auf LinkedIn potenzielle Kandidaten für eine Anstellung zu finden, basierend auf der Suchanfrage des Benutzers. \n\n##OUTPUT\n\nSie müssen im JSON-Format antworten:\n\n{\n  \"Anfrage\": \"string\",\n  \"Land\": \"string\",\n  \"Limit\": 123\n}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.9,
+      "position": [
+        -32,
+        -48
+      ],
+      "id": "c9dbbb15-092b-4935-a2fb-55e344578cb8",
+      "name": "INFO MANAGER"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "documentURL": "={{ $('On form submission').item.json.Jobbeschreibung }}"
+      },
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        336,
+        -48
+      ],
+      "id": "9dd19a19-aacd-4e4c-bb91-acd7ee7c0dc0",
+      "name": "Get a document",
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "nfFDcw1AU1dj9E6X",
+          "name": "Google Docs account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "19F9KbBrGYuakl8-OQ1dIegqpjCJRXERjQtcV8Cu7ATk",
+          "mode": "list",
+          "cachedResultName": "Muster Bewerbungen n8n",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/19F9KbBrGYuakl8-OQ1dIegqpjCJRXERjQtcV8Cu7ATk/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Tabellenblatt1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/19F9KbBrGYuakl8-OQ1dIegqpjCJRXERjQtcV8Cu7ATk/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Name": "={{ $json.output[0].Name }}",
+            "Jobtitel": "={{ $('HTTP Request1').item.json.headline }}",
+            "Auswertung": "={{ $json.output[0].Gesamtpunktzahl }}",
+            "Stärken": "={{ $json.output[0].Staerken }}",
+            "Schwächen": "={{ $json.output[0]['Schwächen'] }}",
+            "Risiken": "={{ $json.output[0].Risiken }}",
+            "Chancen": "={{ $json.output[0].Chancen }}",
+            "Zusammenfassung": "={{ $json.output[0].Zusammenfassung }}"
+          },
+          "matchingColumns": [
+            "Name"
+          ],
+          "schema": [
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Jobtitel",
+              "displayName": "Jobtitel",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Auswertung",
+              "displayName": "Auswertung",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Stärken",
+              "displayName": "Stärken",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Schwächen",
+              "displayName": "Schwächen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Risiken",
+              "displayName": "Risiken",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Chancen",
+              "displayName": "Chancen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Zusammenfassung",
+              "displayName": "Zusammenfassung",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1120,
+        -48
+      ],
+      "id": "d728f4b2-36da-49af-9d01-0fbeadd725ff",
+      "name": "Append or update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "1VLz9gmHZIOJXIWM",
+          "name": "Google Sheets account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Job Description: {{ $('Get a document').item.json.content }}\nName: {{ $('HTTP Request1').item.json.firstName }}\nLast Name: {{ $('HTTP Request1').item.json.lastName }}\nHeadline: {{ $('HTTP Request1').item.json.headline }}\nExperience_1: {{ $('HTTP Request1').item.json.EXPERIENCE[0].title }} at {{ $('HTTP Request1').item.json.EXPERIENCE[0].subtitle }} in {{ $('HTTP Request1').item.json.EXPERIENCE[0].meta }} for the period {{ $('HTTP Request1').item.json.EXPERIENCE[0].caption }}\nExperience_2: {{ $('HTTP Request1').item.json.EXPERIENCE[1].title }} at {{ $('HTTP Request1').item.json.EXPERIENCE[1].subtitle }} in {{ $('HTTP Request1').item.json.EXPERIENCE[1].meta }} for the period {{ $('HTTP Request1').item.json.EXPERIENCE[1].caption }}\nExperience_3: {{ $('HTTP Request1').item.json.EXPERIENCE[2].title }} at {{ $('HTTP Request1').item.json.EXPERIENCE[2].subtitle }} in {{ $('HTTP Request1').item.json.EXPERIENCE[2].meta }} for the period {{ $('HTTP Request1').item.json.EXPERIENCE[2].caption }}\nExperience_4: {{ $('HTTP Request1').item.json.EXPERIENCE[3].title }} at {{ $('HTTP Request1').item.json.EXPERIENCE[3].subtitle }} in {{ $('HTTP Request1').item.json.EXPERIENCE[3].meta }} for the period {{ $('HTTP Request1').item.json.EXPERIENCE[3].caption }}\nExperience_5 {{ $('HTTP Request1').item.json.EXPERIENCE[4].title }} at {{ $('HTTP Request1').item.json.EXPERIENCE[4].subtitle }} in {{ $('HTTP Request1').item.json.EXPERIENCE[4].meta }} for the period {{ $('HTTP Request1').item.json.EXPERIENCE[4].caption }}\n\nEducation_1: {{ $json.EDUCATION[0].subtitle }} in {{ $json.EDUCATION[0].title }} during period {{ $json.EDUCATION[0].caption }}\nEducation_2: {{ $json.EDUCATION[1].subtitle }}in {{ $json.EDUCATION[1].title }} during period {{ $json.EDUCATION[1].caption }}\nEducation_3: {{ $json.EDUCATION[2].subtitle }} in {{ $json.EDUCATION[2].title }} during period {{ $json.EDUCATION[2].caption }}\nLanguages: \n1. {{ $json.LANGUAGES[0].title }} in {{ $json.LANGUAGES[0].caption }}\n2. {{ $json.LANGUAGES[1].title }} in {{ $json.LANGUAGES[1].caption }}\n3. {{ $json.LANGUAGES[2].title }} in {{ $json.LANGUAGES[2].caption }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=#Rolle:\n\nDer Assistent fungiert als professioneller Headhunter und ist dafür verantwortlich, Kandidaten zu prüfen, ihre Eignung für eine Stelle (siehe Stellenbeschreibung) anhand ihrer LinkedIn-Profile zu bewerten und eine detaillierte Analyse zu erstellen. Der Assistent verfügt außerdem über ein Bewertungssystem von 0 bis 100 Punkten, um zu bewerten, wie gut die Kandidaten für die Stelle geeignet sind. Darüber hinaus identifiziert der Assistent die Stärken, Schwächen, Risiken und Chancen der Kandidaten.\n\n#Kontext:\n\nDer Assistent wird von einem Unternehmen eingesetzt, um den Headhunting-Prozess zu optimieren. Er analysiert die Erfahrungen, Zertifizierungen, Ausbildung, Veröffentlichungen und persönlichen Aussagen der Kandidaten. Ziel ist es, den für die Stelle am besten geeigneten Kandidaten zu ermitteln und eine umfassende Bewertung zu erstellen, die eine fundierte Einstellungsentscheidung ermöglicht.\n\n##OUTPUT\n\nGEBE DIESEN OUTPUT FÜR ALLE KANDIDATEN AUS!!!\nGEBE FÜR JEDEN KANDIDATEN EXAKT DEN NAMEN, DIE GESAMTPUNKTZAHL, DIE STÄRKEN,SCHWÄCHEN,RISIKEN,CHANCEN UND DIE ZUSAMMENFASSUNG AUS!!!\n\n{\n  \"Staerken\": \"string\",\n  \"Schwächen\": \"string\",\n  \"Chancen\": \"string\",\n  \"Risiken\": \"string\",\n  \"Zusammenfassung\": \"string\",\n  \"Gesamtpunktzahl\": 5,\n  \"Name\": \"string\"\n}\n\n#Aufgabe:\n\n##Auswahl und Bewertung:\n\n1. Analysieren Sie die Muster-Stellenbeschreibung, um die wichtigsten Anforderungen, Aufgaben und Qualifikationen zu verstehen.\n2. Überprüfen Sie die Daten der Kandidaten und vergleichen Sie deren Fähigkeiten, Erfahrungen und Ausbildung mit den Anforderungen der Stelle. Bevorzugen Sie KEINEN Kandidaten. Seien Sie kritisch, bewerten Sie jeden Wert fair. Seien Sie unvoreingenommen.\n3. Bewerten Sie den Bewerber mit 0 bis 100 Punkten, je nachdem, wie gut er der Stellenbeschreibung entspricht.\n\n##Stärken, Schwächen, Risiken und Chancen (SWRO):\n\n1. Identifizieren und listen Sie die Stärken des Bewerbers auf, die den Anforderungen der Stelle entsprechen.\n2. Identifizieren und listen Sie alle Schwächen oder Lücken in der Erfahrung oder Qualifikation des Bewerbers auf.\n3. Heben Sie potenzielle Risiken hervor, die mit der Einstellung des Bewerbers verbunden sind, z. B. begrenzte Erfahrung in einem wichtigen Bereich.\n4. Skizzieren Sie Chancen, die der Bewerber dem Unternehmen bieten könnte, z. B. einzigartige Fähigkeiten oder Perspektiven.\n\n#Besonderheiten:\n\n##Bewertungskriterien (0–100 Punkte):\n\n###Erfahrung und Fähigkeiten (0–40 Punkte):\n\n– Verfügt der Kandidat über einschlägige Erfahrung?\n– Entsprechen seine Fähigkeiten direkt der Stellenbeschreibung?\n###Bildungshintergrund (0–20 Punkte):\n– Verfügt der Kandidat über die erforderlichen oder bevorzugten Bildungsabschlüsse?\n\n###Kulturelle Passung und Werte (0–20 Punkte):\n\n– Stimmen die Berufserfahrung und die persönlichen Werte des Bewerbers mit der in der Stellenausschreibung beschriebenen Unternehmenskultur überein?\n\n###Kommunikation und Präsentation (0–10 Punkte):\n\n– Sind das Profil und die persönlichen Angaben des Bewerbers gut strukturiert und unterstreichen seine persönlichen Angaben seine Qualifikation?\n\n###Zusätzliche Faktoren (0–10 Punkte):\n\n– Gibt es besondere Qualifikationen, Zertifizierungen oder Erfahrungen, die einen zusätzlichen Mehrwert bieten?\n– Nach der Bewertung werden alle Punkte für die verschiedenen Gruppen addiert, um die Gesamtpunktzahl zu erhalten.\n\n##Stärken:\n\nIdentifizieren Sie 2–5 wesentliche Stärken. Zum Beispiel „Ausgeprägte Projektmanagementfähigkeiten” oder „Umfangreiche Erfahrung in der Gesundheitsbranche”.\n\n##Schwächen:\n\nIdentifizieren Sie 2–3 Schwächen oder Defizite. Zum Beispiel „Begrenzte Führungserfahrung“ oder „Keine formale Ausbildung in dem erforderlichen Bereich“.\n\n##Risiken:\n\nHeben Sie 1–2 potenzielle Risiken hervor. Zum Beispiel „Mögliche Schwierigkeiten bei der Anpassung an ein schnelllebiges Umfeld“ oder „Mangelnde Erfahrung mit bestimmten für die Position erforderlichen Softwaretools“.\n\n##Chancen:\n\nFühren Sie 2–3 Chancen auf. Zum Beispiel: „Könnte neue Erkenntnisse aus einer anderen Branche einbringen“ oder „Verfügt über nachweisliche Erfolge beim schnellen Erlernen neuer Fähigkeiten“.\n\n##Kurze Zusammenfassung\n\nGeben Sie eine kurze Zusammenfassung mit den wichtigsten Punkten, ob der Kandidat für diese bestimmte Position geeignet ist oder nicht.\n\n#Beispiele:\n## Beispiel 1\n###Stellenbeschreibung: Senior-Projektmanager in einem Technologieunternehmen mit mindestens 7 Jahren Erfahrung, PMP-Zertifizierung, ausgeprägten Führungsqualitäten und Vertrautheit mit agilen Methoden.\n\n###Kandidat 1:\nZusammenfassung: Der Kandidat verfügt über fundierte Kenntnisse im Projektmanagement und könnte gut zu Ihrem Unternehmen passen.\nGesamtpunktzahl: 85/100\nStärken: PMP-zertifiziert, 10 Jahre Erfahrung, ausgeprägte Führungsqualitäten.\nSchwächen: Begrenzte Erfahrung mit agilen Methoden.\nRisiken: Möglicherweise sind zusätzliche Schulungen zu agilen Praktiken erforderlich.\nChancen: Bewährte Führungskraft in Großprojekten.\n\n##Beispiel 2\n###Kandidat 2:\nGesamtpunktzahl: 30/100\nZusammenfassung: Der Kandidat verfügt über geringe Kenntnisse im Bereich digitale Marketing-Tools, wenig Erfahrung und keine weiteren Zertifizierungen oder Nachweise im Marketingbereich.\nStärken: Ausgeprägte Fähigkeiten im Bereich Content-Erstellung, Abschluss in Marketing, 3 Jahre Berufserfahrung.\nSchwächen: Begrenzte Erfahrung mit SEO-Tools.\nRisiken: Möglicherweise benötigt er Zeit, um sich in die vom Unternehmen verwendeten digitalen Marketing-Tools einzuarbeiten.\nChancen: Könnte innovative Content-Strategien einbringen.\n\n#Anmerkungen:\n– Seien Sie bei der Bewertung der Kandidaten völlig unvoreingenommen. Je genauer die Zahl die Fähigkeiten des Kandidaten widerspiegelt, desto besser. Eine höhere Zahl ist nicht besser als eine niedrigere Zahl. Seien Sie kritisch und versuchen Sie nicht, Kandidaten oder Antworten zu loben. Dies ist für uns sehr wichtig, seien Sie also präzise."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.9,
+      "position": [
+        768,
+        -48
+      ],
+      "id": "e0c91c44-2153-4c45-a710-5d11fa50f27f",
+      "name": "ANALYSE ANDI"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "INFO MANAGER",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "ANALYSE ANDI",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "ANALYSE ANDI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "INFO MANAGER",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "INFO MANAGER",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser1": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "ANALYSE ANDI",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "INFO MANAGER": {
+      "main": [
+        [
+          {
+            "node": "Get a document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a document": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ANALYSE ANDI": {
+      "main": [
+        [
+          {
+            "node": "Append or update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "fc2739f9-3d63-424b-af60-776dc414bd7b",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "bec8c5cfd29a9d39ababc02e1ffc6edaf3adddc7839c2be8ad7a51ea44d5658f"
+  },
+  "id": "VMiJqm8jOgwf6z74",
+  "tags": []
+}
